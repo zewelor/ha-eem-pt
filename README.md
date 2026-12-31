@@ -5,26 +5,28 @@
 > The EEM name and logo are used only to identify the service with which this
 > integration interoperates.
 
-EEM Online is a minimal custom integration for electricity consumption published by
-Empresa de Electricidade da Madeira. It configures one login and one contract through
-the Home Assistant UI.
+[EEM Online](https://eemonline.eem.pt/) brings electricity consumption from
+Empresa de Electricidade da Madeira into Home Assistant. Use it to compare daily
+grid consumption in the Energy dashboard and check when EEM last published a
+cumulative meter reading.
 
-The integration polls every 12 hours. It exposes the latest available daily consumption
-and cumulative meter reading, each with its operator date as an attribute. Daily
-consumption is also imported as an external long-term statistic for the Energy Dashboard.
+## Supported contracts
 
-## Current scope
+You need an EEM Online account with access to the electricity contract you want to monitor.
+The integration reads published data from the portal, so it requires no direct connection
+to the meter. Available readings depend on what the portal publishes for that contract.
 
-- one EEM login and one contract per config entry;
-- daily consumption from `resumo/ultimasemana`;
-- the latest cumulative meter reading from the last 30 complete days of `leituras`;
-- a seven-day overlapping correction window;
-- two read-only sensors with `consumption_date` and `reading_date` attributes;
-- one external statistic: `eem_online:<contract>_consumption`.
+## Supported functions
 
-Fifteen-minute samples, individual meter registers, locally retained reading history,
-billing, prices, production, export, one entry managing multiple contracts, options,
-actions, and repair flows are outside this version.
+- **Latest daily consumption** shows completed daily consumption in kWh. The
+  `consumption_date` attribute gives the EEM date in Madeira.
+- **Meter reading** shows the latest cumulative reading in kWh. The `reading_date`
+  attribute gives the EEM date in Madeira.
+- **EEM Online `<contract>` consumption** imports daily history for the Energy
+  dashboard. The statistic ID is `eem_online:<contract>_consumption`.
+
+See [polling and troubleshooting](docs/user/CONFIGURATION.md) for what happens when
+data is late or unavailable.
 
 ## Installation
 
@@ -54,32 +56,50 @@ If the button does not open the repository, add it manually:
 Select the button above, or open **Settings > Devices & services > Add integration**
 and search for **EEM Online**.
 
-Enter the EEM Online username, password, and numeric electricity contract number. The
-integration validates the credentials and checks that the configured contract endpoint
-returns a supported response before creating the entry.
+Enter your [EEM Online account and contract details](docs/user/CONFIGURATION.md). The
+integration validates the credentials and checks the contract before creating the entry.
 
 To monitor another contract from the same EEM Online account, add the integration again
 with the same credentials and the other contract number. Home Assistant keeps each
 contract as an independent integration entry with its own sensors and Energy statistic.
 
-## Energy Dashboard
+## Energy dashboard
 
 Open **Settings > Dashboards > Energy**, add an electricity grid consumption source,
-and select the statistic named **EEM Online `<contract>` consumption**. The Energy
-Dashboard uses the imported historical statistic; the latest-daily-consumption sensor
-is only a compact status view. The meter-reading sensor is also for display only and
-must not be added as a second consumption source.
+and select the statistic named **EEM Online `<contract>` consumption**. The dashboard
+uses the imported historical statistic. Add it once per contract to avoid double
+counting. See the [Energy dashboard and automation examples](docs/user/EXAMPLES.md).
 
-## Data assumptions
+## Known limitations
 
-EEM Online does not publish a supported public API. The MVP currently interprets the
-sum of `consumoCheias`, `consumoVazio`, and `consumoPonta` as kWh for the civil date in
-`data`, in the `Atlantic/Madeira` time zone. Local PoC observations support that shape,
-but the daily-summary date semantics still need confirmation. A live, anonymized
-`leituras` check confirmed the `data` timestamp, numeric `totalRegistadores`, and
-pagination shape; the portal labels meter readings in kWh and reports production in a
-separate field. Zero daily consumption is not imported because the weekly response does
-not prove that a zero-valued day is complete.
+- The portal publishes readings with a delay. Use them for daily review and historical
+  comparisons. Live usage requires another source.
+- The integration interprets the sum of the three tariff periods as kWh for the date
+  shown by EEM. It ignores zero totals because they may be placeholders. If a day
+  already has a stored value, that value stays in the history. Otherwise, the day
+  remains a gap.
+- History comes from the rolling seven-day summary. Missing days older than this window
+  remain gaps. Fifteen-minute data, individual meter registers, production, export,
+  prices, and billing are outside the integration's scope.
+- The portal has no supported public API. Portal changes may temporarily interrupt
+  collection.
+
+## Removal
+
+1. In **Settings > Dashboards > Energy**, remove the EEM Online grid source for the
+   contract if you no longer want it in the dashboard.
+2. In **Settings > Devices & services**, open the EEM Online entry menu for that
+   contract and select **Delete**. This removes its device and sensors. Imported
+   statistics remain in Home Assistant's recorder.
+3. If you have removed all EEM Online entries and want to uninstall the integration,
+   remove EEM Online in HACS and restart Home Assistant.
+
+To keep your past energy readings, leave the recorder statistics in place.
+If you also want to **permanently delete** a contract's imported history, first
+back up Home Assistant. After removing the entry, open **Developer tools > Statistics**
+and search for `eem_online:<contract_number>_consumption` using your own contract
+number. Enter selection mode, select only that statistic, check the contract
+number again and confirm deletion. This last step is optional.
 
 ## Development
 

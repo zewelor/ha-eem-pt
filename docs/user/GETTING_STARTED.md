@@ -5,8 +5,8 @@
 > The EEM name and logo are used only to identify the service with which this
 > integration interoperates.
 
-Install EEM Online through HACS, restart Home Assistant, and add **EEM Online** from
-**Settings > Devices & services**. The setup form asks for the EEM Online username,
+Follow the [HACS installation steps](../../README.md#installation), then add **EEM Online**
+from **Settings > Devices & services**. The setup form asks for the EEM Online username,
 password, and numeric contract number.
 
 After setup, the integration creates one service device with two sensors:
@@ -16,6 +16,6 @@ After setup, the integration creates one service device with two sensors:
 - **Meter reading**, whose `reading_date` attribute identifies the date of the latest
   cumulative EEM reading.
 
-It also creates the external statistic `eem_online:<contract>_consumption`. Select that
-statistic as grid consumption in the Energy Dashboard. The two sensors are compact
-status views and are not additional Energy sources.
+After EEM returns a completed day with usable consumption data, the integration creates
+the external statistic `eem_online:<contract>_consumption`. Select that statistic as grid
+consumption in the [Energy dashboard](EXAMPLES.md).
