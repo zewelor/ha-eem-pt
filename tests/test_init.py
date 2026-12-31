@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.eem_online.const import DOMAIN, UPDATE_INTERVAL
 from homeassistant.components.sensor import SensorDeviceClass
@@ -14,6 +13,8 @@ from homeassistant.const import ATTR_DEVICE_CLASS, ATTR_UNIT_OF_MEASUREMENT, Uni
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
+
+from . import MockConfigEntry, async_fire_time_changed  # noqa: TID251
 
 
 @pytest.mark.freeze_time("2026-09-13 12:00:00+00:00")

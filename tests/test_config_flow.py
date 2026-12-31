@@ -4,7 +4,6 @@ from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.eem_online.api import EemOnlineApiClientAuthenticationError, EemOnlineApiClientCommunicationError
 from custom_components.eem_online.const import CONF_CONTRACT, DOMAIN
@@ -12,6 +11,8 @@ from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOUR
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+
+from . import MockConfigEntry  # noqa: TID251
 
 USER_INPUT = {CONF_USERNAME: " 123 ", CONF_PASSWORD: "secret", CONF_CONTRACT: " 456 "}
 

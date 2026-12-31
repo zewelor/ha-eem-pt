@@ -4,8 +4,6 @@ from datetime import date, timedelta
 from typing import cast
 from unittest.mock import AsyncMock
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
 from custom_components.eem_online.api import (
     EemOnlineApiClient,
     EemOnlineApiClientAuthenticationError,
@@ -23,6 +21,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
+
+from . import MockConfigEntry  # noqa: TID251
 
 
 def test_normalize_uses_last_duplicate_and_rejects_incomplete_days() -> None:

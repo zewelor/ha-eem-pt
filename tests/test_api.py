@@ -4,7 +4,6 @@ from datetime import date
 import re
 
 import pytest
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 from yarl import URL
 
 from custom_components.eem_online.api import (
@@ -16,6 +15,8 @@ from custom_components.eem_online.api import (
 from custom_components.eem_online.const import BASE_URL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from . import AiohttpClientMocker, AiohttpClientMockResponse  # noqa: TID251
 
 SUMMARY_URL = f"{BASE_URL}/proxy.ashx?proxy-WS3BaseURL/api/sm/leituras/456/resumo/ultimasemana"
 LOGIN_URL = f"{BASE_URL}/umbraco/surface/Auth/Auth"
