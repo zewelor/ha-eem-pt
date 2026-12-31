@@ -94,7 +94,7 @@ class EemOnlineDataUpdateCoordinator(DataUpdateCoordinator[EemOnlineCoordinatorD
                 meter_readings_end,
             )
             latest_reading = _normalize_meter_reading(readings, meter_readings_start, meter_readings_end)
-            if latest_reading is not None:
+            if latest_reading is not None and (latest_meter_day is None or latest_reading[0] >= latest_meter_day):
                 latest_meter_day, latest_meter_reading = latest_reading
         except EemOnlineApiClientAuthenticationError as err:
             raise ConfigEntryAuthFailed(
