@@ -3,6 +3,7 @@
 from datetime import date
 import re
 
+from aiohttp import ClientConnectionError
 import pytest
 from yarl import URL
 
@@ -216,3 +217,40 @@ async def test_meter_readings_reauthenticate_once(
     assert await client.async_get_meter_readings("456", START, END) == []
     assert request_count == 2
     assert [call[0] for call in aioclient_mock.mock_calls].count("POST") == 2
+
+
+@pytest.mark.parametrize("status", [203, 401, 403])
+async def test_repeated_rejection_stops_after_one_renewal(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status: int
+) -> None:
+    """Stop when a renewed token fails too, then allow a later successful login."""
+    aioclient_mock.post(LOGIN_URL, text="expired")
+    aioclient_mock.get(_exact_url(SUMMARY_URL), status=status)
+    client = EemOnlineApiClient("user", "secret", async_get_clientsession(hass))
+    with pytest.raises(EemOnlineApiClientAuthenticationError):
+        await client.async_get_weekly_summary("456")
+    assert [call[0] for call in aioclient_mock.mock_calls] == ["POST", "GET", "POST", "GET"]
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(LOGIN_URL, text="replacement")
+    aioclient_mock.get(_exact_url(SUMMARY_URL), status=204)
+    assert await client.async_get_weekly_summary("456") == {"consumos": None}
+    assert [call[0] for call in aioclient_mock.mock_calls] == ["POST", "GET"]
+    assert aioclient_mock.mock_calls[-1][3] == {"x-auth-token": "replacement"}
+
+
+@pytest.mark.parametrize("during_login", [True, False])
+@pytest.mark.parametrize("failure", [TimeoutError(), ClientConnectionError(), None])
+async def test_network_failure_is_not_an_auth_error(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, failure: Exception | None, during_login: bool
+) -> None:
+    """Do not renew credentials on transient transport or HTTP service errors."""
+    if during_login:
+        aioclient_mock.post(LOGIN_URL, exc=failure, status=503)
+    else:
+        aioclient_mock.post(LOGIN_URL, text="token")
+        aioclient_mock.get(_exact_url(SUMMARY_URL), exc=failure, status=503)
+    client = EemOnlineApiClient("user", "secret", async_get_clientsession(hass))
+    with pytest.raises(EemOnlineApiClientCommunicationError):
+        await client.async_get_weekly_summary("456")
+    assert [call[0] for call in aioclient_mock.mock_calls].count("POST") == 1

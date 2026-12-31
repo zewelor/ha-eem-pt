@@ -5,7 +5,11 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from custom_components.eem_online.api import EemOnlineApiClientAuthenticationError, EemOnlineApiClientCommunicationError
+from custom_components.eem_online.api import (
+    EemOnlineApiClientAuthenticationError,
+    EemOnlineApiClientCommunicationError,
+    EemOnlineApiClientError,
+)
 from custom_components.eem_online.const import CONF_CONTRACT, DOMAIN
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
@@ -34,6 +38,7 @@ async def test_user_flow_creates_one_contract(recorder_mock: object, hass: HomeA
         result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "456"
     assert result["title"] == "EEM Online 456"
     assert result["data"] == {CONF_USERNAME: "123", CONF_PASSWORD: "secret", CONF_CONTRACT: "456"}
     validate.assert_awaited_once_with(hass, "123", "secret", "456")
@@ -73,74 +78,91 @@ async def test_same_account_can_add_another_contract(
         )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "654321"
     assert result["title"] == "EEM Online 654321"
     assert result["data"][CONF_CONTRACT] == "654321"
 
 
-@pytest.mark.parametrize(
-    ("error", "translation_key"),
-    [
-        (EemOnlineApiClientAuthenticationError("auth"), "invalid_auth"),
-        (EemOnlineApiClientCommunicationError("network"), "cannot_connect"),
-    ],
-)
+FLOW_ERROR_CASES = [
+    (EemOnlineApiClientAuthenticationError, "invalid_auth"),
+    (EemOnlineApiClientCommunicationError, "cannot_connect"),
+    (EemOnlineApiClientError, "invalid_response"),
+    (RuntimeError, "unknown"),
+]
+
+
+@pytest.mark.parametrize(("error_type", "translation_key"), FLOW_ERROR_CASES)
 async def test_user_flow_reports_api_errors(
     recorder_mock: object,
     hass: HomeAssistant,
-    error: Exception,
+    error_type: type[Exception],
     translation_key: str,
 ) -> None:
     """Expected API failures return actionable form errors."""
     with patch(
         "custom_components.eem_online.config_flow_handler.config_flow.validate_connection",
         new_callable=AsyncMock,
-        side_effect=error,
+        side_effect=[error_type("failed"), None],
     ):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": translation_key}
+        assert result["type"] is FlowResultType.FORM
+        assert result["errors"] == {"base": translation_key}
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "456"
 
 
-async def test_reauth_preserves_contract(
+@pytest.mark.parametrize("source", [SOURCE_REAUTH, SOURCE_RECONFIGURE])
+@pytest.mark.parametrize(("error_type", "translation_key"), FLOW_ERROR_CASES)
+async def test_update_credentials_for_same_contract(
     recorder_mock: object,
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
+    source: str,
+    error_type: type[Exception],
+    translation_key: str,
+    mock_setup_entry: AsyncMock,
 ) -> None:
-    """Reauthentication changes credentials without creating new Energy history."""
+    """Preserve the contract through a rejected and then successful credential update."""
     config_entry.add_to_hass(hass)
-    with patch(
-        "custom_components.eem_online.config_flow_handler.config_flow.validate_connection",
-        new_callable=AsyncMock,
-    ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN,
-            context={"source": SOURCE_REAUTH, "entry_id": config_entry.entry_id, "unique_id": config_entry.unique_id},
-            data=config_entry.data,
-        )
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {CONF_USERNAME: "new-user", CONF_PASSWORD: "new-secret"},
-        )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "reauth_successful"
-    assert config_entry.data[CONF_CONTRACT] == "123456"
-    assert config_entry.data[CONF_USERNAME] == "new-user"
-
-
-async def test_reconfigure_does_not_expose_saved_password(
-    recorder_mock: object,
-    hass: HomeAssistant,
-    config_entry: MockConfigEntry,
-) -> None:
-    """The reconfigure form must not send the stored password to the frontend."""
-    config_entry.add_to_hass(hass)
+    step = "reauth_confirm" if source == SOURCE_REAUTH else "reconfigure"
+    context = {"source": source, "entry_id": config_entry.entry_id, "unique_id": config_entry.unique_id}
     result = await hass.config_entries.flow.async_init(
-        DOMAIN,
-        context={"source": SOURCE_RECONFIGURE, "entry_id": config_entry.entry_id},
+        DOMAIN, context=context, data=config_entry.data if source == SOURCE_REAUTH else None
     )
-
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "reconfigure"
+    assert result["step_id"] == step
+    assert set(result["data_schema"].schema) == {CONF_USERNAME, CONF_PASSWORD}
     password_field = next(field for field in result["data_schema"].schema if field.schema == CONF_PASSWORD)
     assert not password_field.description
+
+    with patch(
+        "custom_components.eem_online.config_flow_handler.config_flow.validate_connection",
+        side_effect=[error_type("failed"), None],
+    ) as validate:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_USERNAME: "user", CONF_PASSWORD: "wrong"}
+        )
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == step
+        assert result["errors"] == {"base": translation_key}
+        assert config_entry.data[CONF_USERNAME] == "123"
+        assert config_entry.data[CONF_PASSWORD] == "secret"
+        mock_setup_entry.assert_not_awaited()
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_USERNAME: " new-user ", CONF_PASSWORD: " new-secret "}
+        )
+        validate.assert_awaited_with(hass, "new-user", " new-secret ", "123456")
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == f"{source}_successful"
+    assert hass.config_entries.async_entries(DOMAIN) == [config_entry]
+    assert config_entry.unique_id == "123456"
+    assert config_entry.data == {
+        CONF_USERNAME: "new-user",
+        CONF_PASSWORD: " new-secret ",
+        CONF_CONTRACT: "123456",
+    }
+    mock_setup_entry.assert_awaited_once_with(hass, config_entry)
