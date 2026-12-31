@@ -5,13 +5,14 @@ from datetime import date
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.eem_online.const import CONF_CONTRACT, DOMAIN
 from custom_components.eem_online.coordinator.statistics import period_start
 from custom_components.eem_online.data import EemOnlineDailyConsumption
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+
+from . import MockConfigEntry  # noqa: TID251
 
 
 @pytest.fixture(autouse=True)
