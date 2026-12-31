@@ -239,6 +239,19 @@ async def test_repeated_rejection_stops_after_one_renewal(
     assert aioclient_mock.mock_calls[-1][3] == {"x-auth-token": "replacement"}
 
 
+@pytest.mark.parametrize("response", [b"", b"\xff"])
+async def test_login_rejects_malformed_response(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, response: bytes
+) -> None:
+    """Unusable text is invalid service data, not a credential rejection."""
+    aioclient_mock.post(LOGIN_URL, content=response)
+    client = EemOnlineApiClient("user", "secret", async_get_clientsession(hass))
+    with pytest.raises(EemOnlineApiClientError) as error:
+        await client.async_get_weekly_summary("456")
+    assert type(error.value) is EemOnlineApiClientError
+    assert aioclient_mock.call_count == 1
+
+
 @pytest.mark.parametrize("during_login", [True, False])
 @pytest.mark.parametrize("failure", [TimeoutError(), ClientConnectionError(), None])
 async def test_network_failure_is_not_an_auth_error(
@@ -254,3 +267,27 @@ async def test_network_failure_is_not_an_auth_error(
     with pytest.raises(EemOnlineApiClientCommunicationError):
         await client.async_get_weekly_summary("456")
     assert [call[0] for call in aioclient_mock.mock_calls].count("POST") == 1
+
+
+@pytest.mark.parametrize("response", ["<html>", "[]", "{}", '{"consumos":"offline"}'])
+async def test_invalid_summary_is_rejected_by_the_client(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, response: str
+) -> None:
+    """The setup validator relies on this API to reject malformed summaries."""
+    aioclient_mock.post(LOGIN_URL, text="token")
+    aioclient_mock.get(_exact_url(SUMMARY_URL), text=response)
+    client = EemOnlineApiClient("user", "secret", async_get_clientsession(hass))
+    with pytest.raises(EemOnlineApiClientError):
+        await client.async_get_weekly_summary("456")
+
+
+@pytest.mark.parametrize("payload", [[], {"data": [], "pageCount": 2}])
+async def test_invalid_or_incomplete_readings(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, payload: object
+) -> None:
+    """An empty intermediate page cannot indicate a successful refresh."""
+    aioclient_mock.post(LOGIN_URL, text="token")
+    aioclient_mock.get(_exact_url(READINGS_URL_PAGE_1), json=payload)
+    client = EemOnlineApiClient("user", "secret", async_get_clientsession(hass))
+    with pytest.raises(EemOnlineApiClientError):
+        await client.async_get_meter_readings("456", START, END)

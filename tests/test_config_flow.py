@@ -10,13 +10,13 @@ from custom_components.eem_online.api import (
     EemOnlineApiClientCommunicationError,
     EemOnlineApiClientError,
 )
-from custom_components.eem_online.const import CONF_CONTRACT, DOMAIN
+from custom_components.eem_online.const import BASE_URL, CONF_CONTRACT, DOMAIN
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from . import MockConfigEntry  # noqa: TID251
+from . import AiohttpClientMocker, MockConfigEntry  # noqa: TID251
 
 USER_INPUT = {CONF_USERNAME: " 123 ", CONF_PASSWORD: "secret", CONF_CONTRACT: " 456 "}
 
@@ -166,3 +166,32 @@ async def test_update_credentials_for_same_contract(
         CONF_CONTRACT: "123456",
     }
     mock_setup_entry.assert_awaited_once_with(hass, config_entry)
+
+
+async def test_contract_validation_checks_the_summary_before_creating_an_entry(
+    recorder_mock: object, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Retry invalid input and a malformed response in the original form."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["step_id"] == "user"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {**USER_INPUT, CONF_CONTRACT: "invalid"})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_CONTRACT: "invalid_contract"}
+    assert aioclient_mock.call_count == 0
+
+    login = f"{BASE_URL}/umbraco/surface/Auth/Auth"
+    summary = f"{BASE_URL}/proxy.ashx?proxy-WS3BaseURL/api/sm/leituras/456/resumo/ultimasemana"
+    aioclient_mock.post(login, text="first")
+    aioclient_mock.get(summary, json={"consumos": "offline"})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "invalid_response"}
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(login, text="second")
+    aioclient_mock.get(summary, json={"consumos": []})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == "456"
+    assert result["data"] == {CONF_USERNAME: "123", CONF_PASSWORD: "secret", CONF_CONTRACT: "456"}

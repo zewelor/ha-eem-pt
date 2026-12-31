@@ -43,7 +43,11 @@ class EemOnlineApiClient:
         payload = await self._async_get_json(url)
         if payload is None:
             return {"consumos": None}
-        if not isinstance(payload, Mapping) or "consumos" not in payload:
+        if (
+            not isinstance(payload, Mapping)
+            or "consumos" not in payload
+            or not isinstance(payload["consumos"], list | None)
+        ):
             raise EemOnlineApiClientError("EEM returned an unexpected weekly summary")
         return payload
 
@@ -120,6 +124,8 @@ class EemOnlineApiClient:
                     if response.status != 200:
                         raise EemOnlineApiClientCommunicationError(f"EEM login returned HTTP {response.status}")
                     token = (await response.text()).strip()
+        except UnicodeDecodeError as err:
+            raise EemOnlineApiClientError("EEM login returned invalid text") from err
         except TimeoutError as err:
             raise EemOnlineApiClientCommunicationError("EEM login timed out") from err
         except aiohttp.ClientError as err:
