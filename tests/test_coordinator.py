@@ -4,6 +4,8 @@ from datetime import date, timedelta
 from typing import cast
 from unittest.mock import AsyncMock
 
+import pytest
+
 from custom_components.eem_online.api import (
     EemOnlineApiClient,
     EemOnlineApiClientAuthenticationError,
@@ -29,6 +31,7 @@ def test_normalize_uses_last_duplicate_and_rejects_incomplete_days() -> None:
     """Keep the last duplicate while excluding zero and structurally incomplete days."""
     payload = {
         "consumos": [
+            None,
             {"data": "2026-09-10", "consumoCheias": 1, "consumoVazio": 0, "consumoPonta": 0},
             {"data": "2026-09-10", "consumoCheias": 2, "consumoVazio": 0, "consumoPonta": 0},
             {"data": "2026-09-11", "consumoCheias": 0, "consumoVazio": 0, "consumoPonta": 0},
@@ -39,6 +42,22 @@ def test_normalize_uses_last_duplicate_and_rejects_incomplete_days() -> None:
     result = _normalize_consumption(payload, date(2026, 9, 9), date(2026, 9, 13))
 
     assert [(item.day, item.value) for item in result] == [(date(2026, 9, 10), 2)]
+
+
+@pytest.mark.parametrize("invalid_tariff", [True, -1, pytest.param(10**400, id="overflow"), "nan", "inf", None])
+def test_normalize_consumption_skips_invalid_tariff_rows(invalid_tariff: object) -> None:
+    """Invalid tariff data cannot replace a complete day or stop the import."""
+    payload = {
+        "consumos": [
+            {"data": "2026-09-10", "consumoCheias": "0.5", "consumoVazio": 2, "consumoPonta": 0},
+            {"data": "2026-09-10", "consumoCheias": invalid_tariff, "consumoVazio": 2, "consumoPonta": 0},
+            {"data": "2026-09-11", "consumoCheias": 3, "consumoVazio": 0, "consumoPonta": 0},
+        ],
+    }
+
+    result = _normalize_consumption(payload, date(2026, 9, 9), date(2026, 9, 12))
+
+    assert [(item.day, item.value) for item in result] == [(date(2026, 9, 10), 2.5), (date(2026, 9, 11), 3)]
 
 
 def test_normalize_meter_reading_uses_latest_day_and_last_duplicate() -> None:
@@ -63,6 +82,8 @@ def test_normalize_meter_reading_rejects_missing_and_nonpositive_values() -> Non
         {"data": "invalid", "totalRegistadores": 12.0},
         {"data": "2026-09-12T00:00:00", "totalRegistadores": -1.0},
         {"data": "2026-09-12T00:00:00", "totalRegistadores": 0.0},
+        {"data": "2026-09-12T00:00:00", "totalRegistadores": 10**400},
+        {"data": "2026-09-12T00:00:00", "totalRegistadores": float("inf")},
         {"data": "2026-08-31T00:00:00", "totalRegistadores": 12.0},
     ]
 

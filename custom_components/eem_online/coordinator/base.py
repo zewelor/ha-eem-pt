@@ -142,9 +142,15 @@ def _normalize_consumption(
             continue
         try:
             day = date.fromisoformat(str(record["data"])[:10])
-            value = sum(float(record[key]) for key in ("consumoCheias", "consumoVazio", "consumoPonta"))
-        except KeyError, TypeError, ValueError:
+            raw_tariffs = (record["consumoCheias"], record["consumoVazio"], record["consumoPonta"])
+            if any(isinstance(tariff, bool) for tariff in raw_tariffs):
+                continue
+            tariffs = [float(tariff) for tariff in raw_tariffs]
+        except KeyError, OverflowError, TypeError, ValueError:
             continue
+        if any(tariff < 0 for tariff in tariffs):
+            continue
+        value = sum(tariffs)
         if day < window_start or day >= today or not isfinite(value) or value <= 0:
             continue
         values[day] = value
@@ -166,9 +172,9 @@ def _normalize_meter_reading(
             continue
         try:
             day = date.fromisoformat(raw_day[:10])
-        except ValueError:
+            value = float(raw_value)
+        except OverflowError, ValueError:
             continue
-        value = float(raw_value)
         if day < start or day > end or not isfinite(value) or value <= 0:
             continue
         values[day] = value
