@@ -8,9 +8,9 @@ import pytest
 
 from custom_components.eem_online.api import EemOnlineApiClientCommunicationError
 from custom_components.eem_online.const import DOMAIN, UPDATE_INTERVAL
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
-from homeassistant.helpers import update_coordinator
+from homeassistant.helpers import device_registry as dr, update_coordinator
 from homeassistant.util import dt as dt_util
 
 from . import MockConfigEntry, async_fire_time_changed  # noqa: TID251
@@ -91,6 +91,28 @@ async def test_partial_outage_and_recovery_only_log_transitions(
         (logging.INFO, "EEM daily consumption is unavailable"),
         (logging.INFO, "EEM daily consumption recovered"),
     ]
+
+
+@pytest.mark.freeze_time("2026-09-13 12:00:00+00:00")
+async def test_empty_summary_leaves_available_sensor_unknown(
+    recorder_mock: object,
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_api_client: AsyncMock,
+) -> None:
+    """A valid empty weekly response creates an unknown daily sensor on a service device."""
+    mock_api_client.async_get_weekly_summary.return_value = {"consumos": None}
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    daily = _state(hass, DAILY_ENTITY)
+    assert daily.state == STATE_UNKNOWN
+    assert daily.attributes["consumption_date"] is None
+    assert _state(hass, METER_ENTITY).state == "10182.0"
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, "123456"), config_entry.entry_id)
+    assert device is not None
+    assert device.entry_type is dr.DeviceEntryType.SERVICE
 
 
 @pytest.mark.freeze_time("2026-09-13 12:00:00+00:00")
