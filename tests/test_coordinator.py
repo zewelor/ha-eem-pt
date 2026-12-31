@@ -127,16 +127,21 @@ async def test_summary_succeeds_when_meter_readings_fail(
     mock_statistics.assert_awaited_once()
 
 
+@pytest.mark.parametrize("summary_raises", [True, False])
 async def test_meter_reading_succeeds_when_summary_fails(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     mock_api_client: AsyncMock,
     mock_statistics: AsyncMock,
+    summary_raises: bool,
 ) -> None:
-    """A summary error does not hide a valid latest meter reading."""
+    """A request failure or malformed summary cannot hide a valid meter reading."""
     today = dt_util.now(MADEIRA_TIME_ZONE).date()
     reading_day = today - timedelta(days=1)
-    mock_api_client.async_get_weekly_summary.side_effect = EemOnlineApiClientCommunicationError("offline")
+    if summary_raises:
+        mock_api_client.async_get_weekly_summary.side_effect = EemOnlineApiClientCommunicationError("offline")
+    else:
+        mock_api_client.async_get_weekly_summary.return_value = {"consumos": {}}
     mock_api_client.async_get_meter_readings.return_value = [
         {"data": f"{reading_day.isoformat()}T00:00:00", "totalRegistadores": 123.0},
     ]

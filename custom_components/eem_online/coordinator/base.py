@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from custom_components.eem_online.api import (
     EemOnlineApiClient,
     EemOnlineApiClientAuthenticationError,
+    EemOnlineApiClientCommunicationError,
     EemOnlineApiClientError,
 )
 from custom_components.eem_online.const import (
@@ -21,6 +22,7 @@ from custom_components.eem_online.const import (
 from custom_components.eem_online.data import EemOnlineCoordinatorData, EemOnlineDailyConsumption
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import update_coordinator
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -105,23 +107,40 @@ class EemOnlineDataUpdateCoordinator(DataUpdateCoordinator[EemOnlineCoordinatorD
             meter_readings_error = err
 
         if summary_error is not None and meter_readings_error is not None:
-            raise UpdateFailed(
+            error_type = UpdateFailed
+            if isinstance(summary_error, EemOnlineApiClientCommunicationError) and isinstance(
+                meter_readings_error, EemOnlineApiClientCommunicationError
+            ):
+                # The minimum HA version only has the generic update error.
+                error_type = getattr(update_coordinator, "UpdateFailedUnreachable", UpdateFailed)
+            raise error_type(
                 translation_domain=DOMAIN,
                 translation_key="update_failed",
             ) from summary_error
-        if summary_error is not None:
-            LOGGER.warning("Unable to update EEM daily consumption: %s", summary_error)
-        if meter_readings_error is not None:
-            LOGGER.warning("Unable to update EEM meter reading: %s", meter_readings_error)
+        summary_available = summary_error is None
+        meter_readings_available = meter_readings_error is None
+        last_status = previous if self.last_update_success else None
+        _log_availability_change(
+            "daily consumption", last_status.summary_available if last_status else True, summary_available
+        )
+        _log_availability_change(
+            "meter reading", last_status.meter_readings_available if last_status else True, meter_readings_available
+        )
 
         return EemOnlineCoordinatorData(
             latest_day=latest_day,
             latest_consumption=latest_consumption,
             latest_meter_day=latest_meter_day,
             latest_meter_reading=latest_meter_reading,
-            summary_available=summary_error is None,
-            meter_readings_available=meter_readings_error is None,
+            summary_available=summary_available,
+            meter_readings_available=meter_readings_available,
         )
+
+
+def _log_availability_change(source: str, previous_available: bool, available: bool) -> None:
+    """Log changes for one source while the coordinator remains available."""
+    if available != previous_available:
+        LOGGER.info("EEM %s %s", source, "recovered" if available else "is unavailable")
 
 
 def _normalize_consumption(
