@@ -1,0 +1,104 @@
+# Technical self-assessment for a custom integration. No Home Assistant tier is claimed.
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: No integration-specific actions are registered.
+  appropriate-polling: done
+  brands:
+    status: done
+    comment: The custom integration ships its icon in the local brand directory supported by Home Assistant.
+  common-modules:
+    status: done
+    comment: The shared modules are Python packages with public imports under their conventional names.
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: exempt
+    comment: >-
+      The client is part of this integration. No separate third-party package is required by the manifest.
+  docs-actions:
+    status: exempt
+    comment: This integration does not add actions.
+  docs-conditions:
+    status: exempt
+    comment: This integration provides no device conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: Only built-in Home Assistant triggers are used.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: All platforms are read-only and no user actions are registered.
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: exempt
+    comment: The integration exposes no options flow. Credentials are changed through reconfiguration.
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: The remote HTTPS service does not advertise an instance on the local network.
+  discovery-update-info:
+    status: exempt
+    comment: There is no discovery event or configurable network address to update.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices:
+    status: exempt
+    comment: The integration connects to a web service, not individual hardware models.
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: Each entry represents one fixed service and has no discoverable child devices.
+  entity-category:
+    status: exempt
+    comment: All sensors expose primary service data. There are no configuration or diagnostic entities.
+  entity-device-class: done
+  entity-disabled-by-default:
+    status: exempt
+    comment: All exposed sensors are primary values that change infrequently.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues:
+    status: exempt
+    comment: >-
+      Authentication is handled by Home Assistant reauthentication. No other persistent user-fixable issue has
+      been identified.
+  stale-devices:
+    status: exempt
+    comment: The single fixed service device follows its config entry. It has no removable children.
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing:
+    status: todo
+    comment: >-
+      Strict mypy passes at the minimum version. On 2026.12.4 it reports incompatible Voluptuous and Probatio
+      schema types.
