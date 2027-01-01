@@ -361,7 +361,7 @@ formatting-only changes need none. Automated tests supplement rather than replac
 testing.
 
 **Translations:** update `en.json` only, and only when asked or at a feature milestone. **Never** touch another
-language file without asking — code works without translations, so business logic comes first.
+language file without asking. Verify that every new UI key resolves before release.
 
 ### Breaking changes — warn before implementing
 
@@ -444,12 +444,16 @@ device speaks a simple REST or GraphQL API, or when the available libraries are 
 designed. Evaluate maintenance, async support, documentation and dependency footprint; complex OAuth2 and standards
 like MQTT argue for a library. Record the outcome in [`docs/development/DECISIONS.md`](docs/development/DECISIONS.md).
 
-**Aim for Silver or Gold on the Quality Scale.** Always implement type hints, async I/O, proper error handling,
-actions registered in `async_setup()`, redacted diagnostics and device info. Add config flow validation, reauth,
-discovery and repair flows where they apply. Multiple config entries, advanced discovery, YAML import and exhaustive
-coverage may be deferred.
+**Technical Gold target for this custom integration.** Keep `quality_scale.yaml` beside the manifest.
+Use [current rules](https://contributors.home-assistant.io/core/quality-scale/rules/), explain exemptions and
+mark missing evidence `todo`. Leave the Core tier out of the manifest. Run `script/check` and `script/test --cov`.
+Check >95% in each module and 100% in flows (including handlers) and diagnostics. Verify retries and unique IDs.
+Retest the minimum and stable HA on HA upgrades.
 
-Discovery can come later, breaking changes are allowed when documented, and experimental features are acceptable.
+Start with HACI. For specific questions read only the relevant [Core skill](https://github.com/home-assistant/core/tree/dev/.claude/skills)
+and references. Use `ha-integration-knowledge` for patterns, `ha-quality-scale-verify` for rule evidence,
+`ha-review` for diffs against the actual base and `ha-pr-reviewer` for read-only review of real PRs.
+Adapt Core paths and commands to `custom_components/`, `tests/` and project scripts. Verify APIs at our minimum.
 
 ## Code Style
 
