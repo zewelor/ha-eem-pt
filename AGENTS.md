@@ -11,12 +11,11 @@ does not; this project's identity, layering, workflow policy and traps do.
 ## Which repository is this?
 
 **This is an initialised Home Assistant integration repository.** It was created from the
-[hacs.integration_blueprint](https://github.com/jpawlowski/hacs.integration_blueprint) template and personalised by
+[ha-integration-blueprint](https://github.com/jpawlowski/ha-integration-blueprint) template and personalised by
 `initialize.sh`, which has already run and removed itself. It is not a blueprint — the integration is the product, and
 guidance about maintaining the template does not apply here.
 
-Template sync still delivers upstream improvements to shared files; `.templatesyncignore` lists what it must never
-touch. See [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md).
+Review blueprint changes manually with [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md).
 
 <!-- repo-role:end -->
 
@@ -51,38 +50,57 @@ and in **Claude Code** (via `paths`, through the `.claude/rules/instructions` sy
 **Codex has no file-triggered mechanism: open the matching instructions file yourself** before editing a file of that
 type.
 
-Skills follow the [Agent Skills standard](https://agentskills.io/specification) and are loaded automatically by every
-agent that implements it. If yours does not, read the `SKILL.md` before starting that kind of task.
+### Home Assistant agent skills
+
+Use the relevant [HA Custom Integration skills](https://github.com/jpawlowski/ha-custom-integration-skills/tree/v1/plugins)
+alongside this project's instructions. Project validation scripts and approval rules take precedence.
+Check plugin examples against the minimum Home Assistant version in `hacs.json`. Keep the boolean return values
+for setup, unload and migration. Use the `pytest-homeassistant-custom-component` fixtures in `requirements_test.txt`.
+
+Load the matching plugin or [local procedure](.agents/skills/README.md) and read the listed rules.
 
 ### Routing table
 
-| Working on                                             | Procedure                                                              | Style rules (`.agents/instructions/`)                  |
-| ------------------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------ |
-| an entity platform or an individual entity             | [`ha-entity-platform`](.agents/skills/ha-entity-platform/SKILL.md)     | `blueprint.entities`                                   |
-| a service action                                       | [`ha-service-action`](.agents/skills/ha-service-action/SKILL.md)       | `blueprint.service_actions`, `blueprint.services_yaml` |
-| config flow, options, reauth, reconfigure, discovery   | [`ha-config-flow`](.agents/skills/ha-config-flow/SKILL.md)             | `blueprint.config_flow`                                |
-| the coordinator, the API client, runtime debugging     | [`ha-coordinator-debug`](.agents/skills/ha-coordinator-debug/SKILL.md) | `blueprint.coordinator`                                |
-| translations, `icons.json`                             | [`ha-translations`](.agents/skills/ha-translations/SKILL.md)           | `blueprint.translations`                               |
-| tests                                                  | [`ha-testing`](.agents/skills/ha-testing/SKILL.md)                     | `blueprint.tests`                                      |
-| repair issues and flows                                | [`ha-breaking-changes`](.agents/skills/ha-breaking-changes/SKILL.md)   | `blueprint.repairs`                                    |
-| anything that could break existing installs            | [`ha-breaking-changes`](.agents/skills/ha-breaking-changes/SKILL.md)   | —                                                      |
-| a Quality Scale audit or pre-release review            | [`ha-quality-review`](.agents/skills/ha-quality-review/SKILL.md)       | —                                                      |
-| deprecation warnings, verifying an API is current      | [`ha-modern-apis`](.agents/skills/ha-modern-apis/SKILL.md)             | —                                                      |
-| a request whose requirements are not settled yet       | [`ha-grill`](.agents/skills/ha-grill/SKILL.md)                         | —                                                      |
-| planning a large change, recording a decision          | [`ha-planning`](.agents/skills/ha-planning/SKILL.md)                   | —                                                      |
-| commit messages, versioning, changelog, release notes  | [`ha-release`](.agents/skills/ha-release/SKILL.md)                     | `blueprint.commit-message`                             |
-| triaging or fixing a backlog of GitHub issues          | [`ha-issue-triage`](.agents/skills/ha-issue-triage/SKILL.md)           | —                                                      |
-| validation scripts, dependencies, hooks, template sync | [`blueprint-tooling`](.agents/skills/blueprint-tooling/SKILL.md)       | `blueprint.shell`                                      |
-| `manifest.json`                                        | —                                                                      | `blueprint.manifest`                                   |
-| diagnostics                                            | —                                                                      | `blueprint.diagnostics`                                |
-| any Python, YAML, JSON or Markdown file                | —                                                                      | `blueprint.python`, `.yaml`, `.json`, `.markdown`      |
-| commenting any file, in any syntax                     | —                                                                      | `blueprint.comments`                                   |
+| Working on                                  | Procedure                | Style rules (`.agents/instructions/`)                  |
+| ------------------------------------------- | ------------------------ | ------------------------------------------------------ |
+| entities and platforms                      | `haci-entity-platform`   | `blueprint.entities`                                   |
+| a service action                            | `haci-service-action`    | `blueprint.service_actions`, `blueprint.services_yaml` |
+| config flows, discovery and `manifest.json` | `haci-config-flow`       | `blueprint.config_flow`, `blueprint.manifest`          |
+| coordinator, API, debugging and diagnostics | `haci-coordinator-debug` | `blueprint.coordinator`, `blueprint.diagnostics`       |
+| translations, `icons.json`                  | `haci-translations`      | `blueprint.translations`                               |
+| tests                                       | `haci-testing`           | `blueprint.tests`                                      |
+| repairs and breaking changes                | `haci-breaking-changes`  | `blueprint.repairs`                                    |
+| quality and pre-release audits              | `haci-quality-review`    | —                                                      |
+| deprecations and API changes                | `haci-modern-apis`       | —                                                      |
+| unclear requirements                        | `haci-grill`             | —                                                      |
+| large changes and decision records          | `haci-planning`          | —                                                      |
+| commits, versions and release notes         | `blueprint-release`      | `blueprint.commit-message`                             |
+| checks, hooks, dependencies and updates     | `blueprint-tooling`      | `blueprint.shell`                                      |
+| any Python, YAML, JSON or Markdown file     | —                        | `blueprint.python`, `.yaml`, `.json`, `.markdown`      |
+| user-facing behavior                        | `haci-user-experience`   | —                                                      |
+| Marketplace listing                         | `haci-marketplace`       | —                                                      |
+| reviewing changes                           | `haci-change-review`     | —                                                      |
+| running and inspecting Home Assistant       | `blueprint-dev-instance` | —                                                      |
+| commenting any file, in any syntax          | —                        | `blueprint.comments`                                   |
 
 Two one-time skills exist for a fresh repository and remove themselves as their final step:
 [`blueprint-scaffold`](.agents/skills/blueprint-scaffold/SKILL.md) (turn the template into an integration for one real
 device) and [`blueprint-import`](.agents/skills/blueprint-import/SKILL.md) (migrate an existing integration in).
 
-Skills are validated by `script/skills-check` (part of `script/lint-check`, so CI enforces it).
+`script/skills-check` validates local skills. Shared procedures come from `haci-build`, `haci-quality`, `haci-plan`,
+`haci-publish` and `haci-review`.
+
+The four clients follow the moving `v1` tag in `.codex/config.toml`, `.claude/settings.json`,
+`.github/copilot/settings.json` and `opencode.json`. Keep these settings aligned when changing versions or plugins.
+`haci-triage` is opt-in. A skill never grants permission to publish, merge or change an installation.
+
+In a trusted checkout, refresh Codex with `codex plugin marketplace upgrade ha-custom-integration-skills` and
+start a new session. Codex lists plugin skills as `haci-quality:haci-testing`, for example.
+
+Local Claude Code and Copilot install plugins in a trusted folder. Start a new session after installation.
+Claude Code cloud needs separate setup. OpenCode needs network access to load the catalogs at startup.
+If a plugin is unavailable, report the gap and follow local instructions. For an enabled plugin, the linked
+`v1` sources also contain `<plugin>/skills/<skill>/SKILL.md` and its references. Respect disabled plugins.
 
 ## Contracts that hold everywhere
 
@@ -95,7 +113,7 @@ These are the ones an agent typically breaks _before_ it realises a skill or ins
 - **Never add `device_trigger.py`, `device_condition.py` or `device_action.py`.** Device automations are frozen
   upstream — existing ones keep working, new ones are not accepted. Older integrations are full of them, so this is a
   pattern to recognise and not copy. Use the trigger and condition platform instead
-  ([`ha-service-action`](.agents/skills/ha-service-action/SKILL.md)).
+  (`haci-service-action`).
 - **A unique ID is a serial number, MAC, device ID or account ID** — never an IP address, hostname, URL, an email
   address, a username, or a name the user chose. Take a MAC from the device API or a discovery handler and normalise
   it with `format_mac()`; reading the ARP cache (`getmac` and friends) does not work in every supported network setup
@@ -106,12 +124,13 @@ These are the ones an agent typically breaks _before_ it realises a skill or ins
   — a closed account, unsupported firmware — which stops the retry loop instead of spinning forever. Do not log
   `ConfigEntryNotReady` manually; HA already logs it at debug level.
 - **Diagnostics must call `async_redact_data()`** for credentials, tokens, location and personal data.
+- **Require TLS certificate verification** for every connection to EEM Online and never offer an option to disable it.
 - **YAML configuration is deprecated** for integrations talking to devices or services (ADR-0010) — config flow only.
 - **Changing the shape of `entry.data`** requires a `VERSION`/`MINOR_VERSION` bump and `async_migrate_entry()`.
 - **While Home Assistant runs, ask it — do not read `config/.storage/`.** Those files are written 1–180 seconds after
   the change they describe and hold no live state at all, so `script/ha` is the source of truth. With Home Assistant
   stopped it is the other way round. Never write into `config/.storage/` while it runs; the next save discards the
-  edit. Decision table: [`ha-coordinator-debug`](.agents/skills/ha-coordinator-debug/SKILL.md).
+  edit. See [`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md).
 
 ### Device registry ownership (Home Assistant 2026.8+)
 
@@ -129,7 +148,7 @@ unique only within their owning entry — never assume they are globally unique.
   by `via_device_id`.
 - Do not rely on the composite-device compatibility shims — they are scheduled for removal in HA Core 2027.8.
 
-Full "do not use → use instead" table: [`ha-modern-apis`](.agents/skills/ha-modern-apis/SKILL.md).
+Full "do not use → use instead" table: `haci-modern-apis`.
 
 ## Integration Structure
 
@@ -217,8 +236,8 @@ the process tree looking for an explanation.
 
 **`./script/develop` is a takeover, not "start if not running"** — it kills whatever is already bound to `config/`.
 Check `script/ha status` first, announce a restart, and announce **beforehand** when you need the instance
-exclusively. Log reading, failure triage, and the rest of the run-loop rules:
-[`ha-coordinator-debug`](.agents/skills/ha-coordinator-debug/SKILL.md).
+exclusively. For run-loop rules see
+[`blueprint-dev-instance`](.agents/skills/blueprint-dev-instance/SKILL.md).
 
 **Devcontainer CLI tools:** `fd`, `fzf`, `gron`, `http`, `hyperfine`, `ipython`, `jq`, `jo`, `mlr`, `rg`,
 `shellcheck`, `shfmt`, `sponge`, `sqlite3`, `yq`, `yamllint`. Debian package names differ from the common spellings,
@@ -334,7 +353,7 @@ The Community AI policy's restriction on posting to Open Home Foundation reposit
 - **One logical feature or fix:** implement it completely, even across 5–8 files.
 - **Several independent features:** one at a time, offering a commit between them.
 - **More than ~10 files or an architectural change:** propose a plan and get confirmation first
-  ([`ha-planning`](.agents/skills/ha-planning/SKILL.md)).
+  (`haci-planning`).
 
 **Tests:** for behavioural changes, bug fixes and regressions, add proportionate automated tests where they verify
 something meaningful; if you omit them deliberately, say why and what risk remains. Documentation- and
@@ -359,7 +378,7 @@ Record it with a `BREAKING CHANGE:` footer either way.
 wrapped around a shape nobody has committed to yet. What still needs asking is whether to build the **migration**:
 never write `async_migrate_entry` or bump `VERSION` / `MINOR_VERSION` unprompted, and do not log each break in
 `DECISIONS.md`. After `1.0.0`, prefer a migration path over a break.
-Procedure: [`ha-breaking-changes`](.agents/skills/ha-breaking-changes/SKILL.md).
+Procedure: `haci-breaking-changes`.
 
 ### Code that predates the current rules
 
@@ -370,11 +389,11 @@ only ever applied to new code never reaches the old code. Bound it to what you a
 - ✅ The function, class or block you are editing, and file-wide changes a tool verifies for you — an import ban, a
   renamed API, a formatting rule.
 - ❌ The rest of the file, and other files with the same deviation. That is a migration in its own right: name it,
-  and offer it as the next piece of work ([`ha-planning`](.agents/skills/ha-planning/SKILL.md) once it passes ~10
+  and offer it as the next piece of work (`haci-planning` once it passes ~10
   files).
 - ❌ Anything on the breaking-changes list above, however plainly the current rules forbid the old shape. Unique IDs,
   entity IDs, entry data, state values and action signatures reach users, so they take the warn-first route through
-  [`ha-breaking-changes`](.agents/skills/ha-breaking-changes/SKILL.md) instead.
+  `haci-breaking-changes` instead.
 
 Where the two are separable, the cleanup is its own commit — a drive-by `refactor:` must not decide the release type
 or the changelog entry of the fix it rode in with. Where they are not, say so in the commit body.
@@ -449,8 +468,8 @@ Everything beyond that is in the per-file-type instruction files listed in the r
 Home Assistant's APIs change often, and a pattern from an older integration, a blog post or model memory may already be
 deprecated. Verify against the [developer docs](https://developers.home-assistant.io/), the
 [developer blog](https://developers.home-assistant.io/blog/) and the installed Home Assistant source before relying on
-one — [`ha-modern-apis`](.agents/skills/ha-modern-apis/SKILL.md) is the procedure.
+one — `haci-modern-apis` is the procedure.
 
-- [Integration Quality Scale](https://developers.home-assistant.io/docs/integration_quality_scale_index)
+- [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/rules/)
 - [Architecture docs](https://developers.home-assistant.io/docs/architecture_index)
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — contribution guidelines

@@ -44,6 +44,9 @@ Each instructions file carries the same glob list twice: `applyTo` for Copilot a
 `script/skills-check` fails the build if the two disagree, or if `paths` is missing — a rule without it loads into
 every Claude Code session instead of the files it was scoped to.
 
+For shared Home Assistant skills see [the plugin settings and routing in AGENTS.md](../AGENTS.md).
+The directories here contain only local procedures and project rules.
+
 ## The four layers
 
 | Layer                             | Loaded                      | Contains                                             |
@@ -57,12 +60,11 @@ Rule of thumb: _style rules_ belong in `instructions/`, _procedures_ belong in a
 `docs/`. If you find yourself repeating a procedure in `AGENTS.md`, it is a skill.
 
 Codex is the exception on layer two — its nested `AGENTS.md` support keys off the working directory rather than the
-file being edited, so nothing loads automatically. Every skill therefore names the instructions file it depends on.
+file being edited, so nothing loads automatically. Read the matching project rules before editing.
 
 ## Placeholders
 
-Files here use generic placeholders instead of this project's concrete identifiers, so template sync can update them
-without clobbering an initialized repository:
+Files here use generic placeholders instead of this project's concrete identifiers, to keep instructions reusable:
 
 | Placeholder     | Means                                                            | Example in this repo |
 | --------------- | ---------------------------------------------------------------- | -------------------- |
@@ -73,53 +75,9 @@ Substitute them mentally against `const.py` and `manifest.json`; never write the
 
 ## Customizing in your own repository
 
-This directory arrives through the template sync workflow. Where an addition belongs depends on who owns the
-knowledge:
-
-| Your addition is…                                 | Do this                                                  |
-| ------------------------------------------------- | -------------------------------------------------------- |
-| Generally useful for Home Assistant integrations  | Contribute it upstream — then the blueprint maintains it |
-| Specific to your device, API or product decisions | Write your own skill — no sync configuration needed      |
-| A correction or contradiction of a blueprint file | Take ownership of that file via `.templatesyncignore`    |
-
-**Add your own skills — nothing to configure.** Template sync is a merge, not a mirror: it only touches files that
-changed _upstream_. A directory the blueprint does not have is never overwritten and never deleted. Create
-`.agents/skills/<your-prefix>-<topic>/SKILL.md` and it is yours.
-
-A companion skill is usually better than a fork. Skills do not exclude each other, so yours can extend a blueprint
-skill instead of replacing it — say so in its description:
-
-```yaml
-description: >-
-  MyDevice's API paginates by cursor and rate-limits per account. Use alongside the coordinator and API skills
-  whenever fetching or debugging MyDevice data.
-```
-
-> [!NOTE]
-> Do not add extra files inside a blueprint skill's directory. Reference files are only loaded when `SKILL.md` links
-> to them, and `SKILL.md` is owned by the blueprint — so the link would be overwritten at the next sync. If you need
-> the blueprint skill itself to change, take ownership of it or contribute the change upstream.
-
-**Change a blueprint file — add it to `.templatesyncignore`.** Without an entry, the next sync that touches it
-replaces your version, because the workflow resolves conflicts in the template's favour. With one, the file is yours —
-including the job of keeping it current:
-
-```text
-# I maintain my own version of these
-.agents/skills/ha-testing/
-.agents/instructions/blueprint.python.instructions.md
-```
-
-**Switch a skill off — delete it _and_ ignore it.** A deleted directory comes back the next time the blueprint changes
-that skill, so both steps are needed:
-
-```bash
-rm -r .agents/skills/ha-release
-printf '.agents/skills/ha-release/\n' >> .templatesyncignore
-```
-
-If you find yourself re-applying the same edit after every sync PR, that is the signal to take ownership of the file
-rather than fixing it again each week.
+Review blueprint changes manually. For project-specific procedures, create a companion skill under
+`.agents/skills/<your-prefix>-<topic>/SKILL.md` and list it in [the catalogue](skills/README.md) and
+[AGENTS.md](../AGENTS.md). Update both when renaming or retiring it.
 
 ## Validation
 

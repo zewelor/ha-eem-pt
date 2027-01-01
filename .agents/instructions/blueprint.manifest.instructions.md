@@ -66,7 +66,7 @@ This schema combines Home Assistant's official manifest requirements with HACS-s
 - `quality_scale` - The tier the integration claims. Optional for custom integrations and not shown in the UI.
 - `dhcp`, `zeroconf`, `ssdp`, `usb`, `bluetooth` - Discovery configs. Each protocol has a matcher rule that fails
   silently when guessed — see
-  [`ha-config-flow/references/discovery-matchers.md`](../skills/ha-config-flow/references/discovery-matchers.md).
+  [`haci-config-flow/references/discovery-matchers.md`](https://github.com/jpawlowski/ha-custom-integration-skills/blob/v1/plugins/haci-build/skills/haci-config-flow/references/discovery-matchers.md).
 - `homekit`, `mqtt` - Protocol configs
 - `preview_features` - Home Assistant Labs. A real key, but the surrounding process (feedback threads, Core issue
   templates) is Core-only; a HACS integration just releases a version instead.

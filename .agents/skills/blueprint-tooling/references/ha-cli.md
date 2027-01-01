@@ -4,8 +4,7 @@ Reads and controls the Home Assistant instance started by `script/develop`. It e
 reading a log file and asking a human to click through the UI: entity states, config entry status, diagnostics, the
 error log, service actions, and config flows are all reachable directly.
 
-The debugging procedure that uses these commands is
-[`ha-coordinator-debug`](../../ha-coordinator-debug/SKILL.md). This file is the command reference.
+For the shared instance, see [`blueprint-dev-instance`](../../blueprint-dev-instance/SKILL.md).
 
 ## Authentication
 
@@ -73,7 +72,7 @@ holding the lock but not answering yet because it is still starting.
 would show, without opening it.
 
 `script/ha entities` is how to check unique IDs before and after a change — see
-[`ha-breaking-changes`](../../ha-breaking-changes/SKILL.md).
+`haci-breaking-changes`.
 
 ## Diagnostics
 
@@ -194,8 +193,8 @@ sequence, and the full surrounding context of a traceback. Use `config/home-assi
 `config/home-assistant.log.1` for the previous run.
 
 **Never edit `config/.storage/` while Home Assistant is running** — it rewrites each store wholesale from memory on its
-next save, so the edit disappears without a message. The decision table and the per-store save delays are in
-[`ha-coordinator-debug`](../../ha-coordinator-debug/SKILL.md).
+next save, so the edit disappears without a message. See
+[`blueprint-dev-instance`](../../blueprint-dev-instance/SKILL.md) for what to check before and after a restart.
 
 ## Targeting another instance
 

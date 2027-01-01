@@ -8,7 +8,7 @@ paths:
 
 # Test Instructions
 
-**Procedure:** [`ha-testing`](../skills/ha-testing/SKILL.md) — load it before writing or repairing a test. This file is
+**Procedure:** `haci-testing` — load it before writing or repairing a test. This file is
 the rule set; the skill is the scaffolding and the judgement calls — what a behavioural change is worth testing for,
 and how to diagnose a failure rather than silence it.
 

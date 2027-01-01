@@ -116,7 +116,7 @@ them on unload, which `hass.async_create_task` does not.
 **Never block the event loop.** File and directory operations, `urllib`, `time.sleep` and SSL context loading all
 block; so does calling an `async_*` API from a worker thread, which raises outright. The lookup tables — which sync
 twin to call from a thread, the full blocking-call list with the `open()` trap, and the four late-import cases — are
-in [`ha-coordinator-debug/references/async-rules.md`](../skills/ha-coordinator-debug/references/async-rules.md).
+in [`haci-coordinator-debug/references/async-rules.md`](https://github.com/jpawlowski/ha-custom-integration-skills/blob/v1/plugins/haci-build/skills/haci-coordinator-debug/references/async-rules.md).
 
 **Late imports:** module-level imports are safe. Anything conditional needs one of the import helpers in that
 reference, because CPython's import machinery is not thread-safe. Type-only imports go in `if TYPE_CHECKING:`.
@@ -240,4 +240,4 @@ devcontainer is the authority** — grep it before trusting recall, a blog post,
 rg -n "deprecated|breaks_in_ha_version" .venv/lib/python*/site-packages/homeassistant/helpers/<module>.py
 ```
 
-The procedure and the full deprecation table: [`ha-modern-apis`](../skills/ha-modern-apis/SKILL.md).
+The procedure and the full deprecation table: `haci-modern-apis`.

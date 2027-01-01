@@ -1,5 +1,5 @@
 ---
-name: ha-release
+name: blueprint-release
 description: >-
   Cut a release of this Home Assistant custom integration, or prepare the commits that feed it. Use when asked to
   "release", "cut a version", "bump the version", "prepare release notes", "what will the next version be", "write
@@ -61,7 +61,7 @@ authenticated with a username must generate an API key in the vendor portal and
 re-authenticate when prompted.
 ```
 
-See [`ha-breaking-changes`](../ha-breaking-changes/SKILL.md) before writing one.
+See `haci-breaking-changes` before writing one.
 
 ## How a release happens
 
@@ -120,7 +120,7 @@ Also confirm:
 - The changelog entries read as user-facing statements, not commit titles.
 - Every breaking change has a `BREAKING CHANGE:` footer and a migration note.
 - `docs/user/` and the README match the released behaviour.
-- The minimum Home Assistant version in `hacs.json` and `manifest.json` is still accurate.
+- The minimum Home Assistant version in `hacs.json` is still accurate.
 
 ## Troubleshooting
 

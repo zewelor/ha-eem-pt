@@ -35,7 +35,7 @@ paths:
 
 # Entity Platform Instructions
 
-**Procedure:** [`ha-entity-platform`](../skills/ha-entity-platform/SKILL.md) — load it before adding a platform or an
+**Procedure:** `haci-entity-platform` — load it before adding a platform or an
 entity. This file is the rule set; the skill is the order the layers get built in and the decisions that rule set
 assumes have already been made.
 
@@ -55,7 +55,7 @@ assumes have already been made.
 
 `{entry_id}_{key}` is the documented **unique ID of last resort**. If the device or account exposes a serial, MAC or
 account ID, switch to it **before the first release** — afterwards it is a breaking change needing a registry
-migration ([`ha-breaking-changes`](../skills/ha-breaking-changes/SKILL.md)).
+migration (`haci-breaking-changes`).
 
 **You implement:** Platform-specific properties/methods (`native_value`, `is_on`, `async_press`, etc.)
 
@@ -84,7 +84,7 @@ migration ([`ha-breaking-changes`](../skills/ha-breaking-changes/SKILL.md)).
 - **Set `state_class` on every numeric measurement** - without it there are no long-term statistics. But
   `MEASUREMENT` is **invalid** with a `device_class` of `ENERGY`, `GAS`, `WATER`, `VOLUME`, `MONETARY`, `DATE`,
   `TIMESTAMP` or `ENUM` — meters take `TOTAL` or `TOTAL_INCREASING`. See
-  [`platform-members.md`](../skills/ha-entity-platform/references/platform-members.md).
+  [`haci-entity-platform/references/sensors.md`](https://github.com/jpawlowski/ha-custom-integration-skills/blob/v1/plugins/haci-build/skills/haci-entity-platform/references/sensors.md).
 - **NEVER set `icon=`** - icons belong in `icons.json` (quality scale `icon-translations`).
 
 **Value extraction:** Subclass the description dataclass with a `value_fn` rather than branching on `key` in the entity:
@@ -178,9 +178,7 @@ Device info is only read when the entity is set up from a **config entry** and h
 
 ## Platform-Required Methods
 
-Per-platform members and the trap each platform carries:
-[`ha-entity-platform/references/platform-members.md`](../skills/ha-entity-platform/references/platform-members.md).
-Read the row for the platform you are adding.
+Read the platform reference listed in `haci-entity-platform` for the methods your entity must implement.
 
 **Write operations:** call the API client through `entry.runtime_data`, then `await coordinator.async_request_refresh()`.
 Never mutate local state and assume it took — unless the device cannot report its state back at all (one-way RF or IR),

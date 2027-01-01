@@ -4,7 +4,7 @@ description: >-
   Turn this freshly initialised blueprint into a working integration for one concrete device, service or computed
   source — decide the manifest classification, write the API client if there is one, shape the coordinator
   payload, keep or delete each example entity platform, and get the first end-to-end run green. Use when asked to
-  "transform the blueprint", "make this an integration for <device>", "implement the API client", "remove the
+  "transform the blueprint", "make this an integration for my device", "implement the API client", "remove the
   example entities", "adapt the template to my service", or when the repository still ships the demo platforms
   and nobody has written real code yet. Covers the facts to gather first, the order the layers must be built in,
   and how to retire this skill. SYMPTOMS — load this if you are about to: invent a payload instead of asking for
@@ -17,11 +17,11 @@ description: >-
 
 **This is a one-time task.** It runs once, in a repository that has been initialised with `initialize.sh` but still
 contains the blueprint's example platforms. Everything it produces is ordinary integration code afterwards, maintained
-with the `ha-*` skills.
+with the `haci-*` skills.
 
 **Stop if the repository already has real code.** Placeholder identifiers gone _and_ platforms that match a real
 device mean scaffolding already happened. Adding an entity to an existing integration is
-[`ha-entity-platform`](../ha-entity-platform/SKILL.md), not this. Migrating a pre-existing integration in is
+`haci-entity-platform`, not this. Migrating a pre-existing integration in is
 [`blueprint-import`](../blueprint-import/SKILL.md).
 
 ## 1. Gather the facts — do not start without them
@@ -51,12 +51,12 @@ Where something _is_ fetched, the payload is the fact that cannot be guessed. As
 a curl dump, a log line, a screenshot of the vendor docs. Entities built against an invented shape look finished and
 fail on first contact.
 
-This table is the minimum, not the whole interview. [`ha-grill`](../ha-grill/SKILL.md) is how to get it out of the
+This table is the minimum, not the whole interview. `haci-grill` is how to get it out of the
 developer — one question at a time, in dependency order — and it ends with a brief that steps 2 to 6 then execute.
 
 If a maintained PyPI library already wraps this API, weigh it against a small `aiohttp` client using the criteria in
 [`AGENTS.md`](../../../AGENTS.md) ("Custom Integration Flexibility"), and record the outcome in
-`docs/development/DECISIONS.md` ([`ha-planning`](../ha-planning/SKILL.md)). This is the decision that is most
+`docs/development/DECISIONS.md` (`haci-planning`). This is the decision that is most
 expensive to revisit later.
 
 ## 2. Classify it in the manifest
@@ -78,7 +78,7 @@ Set `iot_class` to match reality. Beyond `local_polling`, `cloud_polling`, `loca
 sends commands it cannot read back.
 
 Add discovery matchers only when you will also implement the matching flow step
-([`ha-config-flow`](../ha-config-flow/SKILL.md)); a matcher without a handler fails `script/hassfest`.
+(`haci-config-flow`); a matcher without a handler fails `script/hassfest`.
 
 Declare runtime dependencies in **both** `manifest.json` → `requirements` and the root `requirements.txt`
 ([`blueprint-tooling`](../blueprint-tooling/SKILL.md)).
@@ -94,7 +94,7 @@ above it exists.
 2. **`coordinator/`** — replace `_async_update_data` with the real call and return the shape the entities will read.
    Translate API exceptions into `ConfigEntryAuthFailed`, `UpdateFailed` or — when the failure will never resolve by
    itself, such as a closed account — `ConfigEntryError`, there and only there
-   ([`ha-coordinator-debug`](../ha-coordinator-debug/SKILL.md)). If the values are produced rather than fetched, this
+   (`haci-coordinator-debug`). If the values are produced rather than fetched, this
    is where the computation lives, driven by a state listener or a timer instead of a poll — and a coordinator that
    would only re-run a local calculation on a timer should be replaced by the listener outright.
 3. **`data.py` / `const.py`** — the runtime data container and the constants the platforms share.
@@ -126,7 +126,7 @@ data actually arrives:
 - Start the coordinator **after** `async_forward_entry_setups`, so every platform has had a chance to subscribe:
   `entry.async_on_unload(coordinator.async_start())`.
 - An advertisement-only device needs `connectable: false` in the manifest matcher
-  ([`ha-config-flow`](../ha-config-flow/references/discovery-matchers.md)).
+  ([`haci-config-flow/references/discovery-matchers.md`](https://github.com/jpawlowski/ha-custom-integration-skills/blob/v1/plugins/haci-build/skills/haci-config-flow/references/discovery-matchers.md)).
 
 ## 4. Keep, adapt, delete each platform
 
@@ -134,7 +134,7 @@ The blueprint ships `binary_sensor`, `button`, `fan`, `number`, `select`, `senso
 each one: does this integration have a real equivalent — a value it reads, computes, or a command it can send?
 
 - **Yes** → adapt it. Reuse the file layout and the `EntityDescription` pattern
-  ([`ha-entity-platform`](../ha-entity-platform/SKILL.md)).
+  (`haci-entity-platform`).
 - **No** → delete the whole directory. Not a stub, not a commented-out class.
 
 Then update `PLATFORMS` in `custom_components/<domain>/__init__.py` to exactly the surviving list, and delete the
@@ -142,23 +142,23 @@ matching `entity.<platform>.*` blocks from `translations/en.json` and `icons.jso
 without a directory fails at setup; an orphaned translation key fails `script/hassfest`.
 
 Same treatment for `service_actions/` and `services.yaml` — the example actions go unless the device has a real
-equivalent ([`ha-service-action`](../ha-service-action/SKILL.md)).
+equivalent (`haci-service-action`).
 
 ## 5. Config flow and identity
 
 Ask for the minimum needed to connect, validate it by actually connecting, and set a `unique_id` from a serial
 number, MAC, or account ID — never a host, IP, URL, or user-chosen name. Add reauth if credentials can expire.
-Details and the reserved step names: [`ha-config-flow`](../ha-config-flow/SKILL.md).
+Details and the reserved step names: `haci-config-flow`.
 
 The unique ID choice is effectively permanent — changing it later is a breaking change
-([`ha-breaking-changes`](../ha-breaking-changes/SKILL.md)).
+(`haci-breaking-changes`).
 
 ## 6. Strings, then validation, then a real run
 
 1. `translations/en.json` and `icons.json` for every surviving entity, flow step, action and exception —
-   English only, `en.json` only ([`ha-translations`](../ha-translations/SKILL.md)).
+   English only, `en.json` only (`haci-translations`).
 2. `script/lint` and `script/type-check` until both are clean, then `script/hassfest`.
-3. Tests for the config flow and at least one platform ([`ha-testing`](../ha-testing/SKILL.md)), then `script/test`.
+3. Tests for the config flow and at least one platform (`haci-testing`), then `script/test`.
 4. `script/develop`, add the integration through the UI, and confirm the entities carry real values. Scaffolding is
    not done until this has happened — a green suite proves the mocks agree with each other, not that the device
    answers.
@@ -174,15 +174,13 @@ verification is the developer's to do, not yours to claim.
   `home-assistant/brands` repository, which only Core integrations can use. Ask the developer for the files — do not
   invent placeholders, and do not open a pull request against `home-assistant/brands`.
 - Record the library-versus-own-client decision in `docs/development/DECISIONS.md` if you have not already.
-- Commit in reviewable pieces, following [`ha-release`](../ha-release/SKILL.md). Never commit unasked.
+- Commit in reviewable pieces, following [`blueprint-release`](../blueprint-release/SKILL.md). Never commit unasked.
 
 Scaffolding happens once. Once the integration is real, this skill is dead weight in every future session, so remove
 it as the last step:
 
 1. Delete `.agents/skills/blueprint-scaffold/`.
 2. Remove its rows from the catalogues in `.agents/skills/README.md` and `AGENTS.md`.
-3. Add `.agents/skills/blueprint-scaffold/` to `.templatesyncignore` — without it, the next weekly template-sync
-   pull request puts the skill straight back.
 
 ## Do not
 

@@ -9,7 +9,7 @@ paths:
 
 # Config Flow Instructions
 
-**Procedure:** [`ha-config-flow`](../skills/ha-config-flow/SKILL.md) — load it before touching setup, options, reauth,
+**Procedure:** `haci-config-flow` — load it before touching setup, options, reauth,
 reconfigure, discovery or subentries. This file is the rule set; the skill is which flow a request actually needs and
 what has to happen alongside it, including the entry migration a shape change forces.
 
@@ -201,7 +201,7 @@ vol.Optional(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): selector.Number
 ## The individual flows
 
 Each flow type has its own MUST/NEVER list — user, discovery, reauth, reconfigure, options, subentry — in
-[`ha-config-flow/references/flow-types.md`](../skills/ha-config-flow/references/flow-types.md). Read the section for
+[`haci-config-flow/references/flow-types.md`](https://github.com/jpawlowski/ha-custom-integration-skills/blob/v1/plugins/haci-build/skills/haci-config-flow/references/flow-types.md). Read the section for
 the flow you are implementing.
 
 Setup failures in `async_setup_entry()` are not this file's scope: see

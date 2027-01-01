@@ -9,9 +9,8 @@ paths:
 
 # Coordinator and API Client Instructions
 
-**Procedure:** [`ha-coordinator-debug`](../skills/ha-coordinator-debug/SKILL.md) — load it when data is stale, entities
-are unavailable or setup fails. This file is the rule set; the skill is the local run loop, how to read the log, and
-the four coordinator failures no exception-mapping table can express.
+**Procedure:** Use `haci-coordinator-debug` for stale data, unavailable entities and setup failures.
+For local starts, logs and diagnostics, follow [`blueprint-dev-instance`](../skills/blueprint-dev-instance/SKILL.md).
 
 **Applies to:** the coordinator and the API client. An integration that fetches nothing has no `api/` package; the
 layering below is unchanged either way.
@@ -31,7 +30,7 @@ layering below is unchanged either way.
 ## API Client vs PyPI Library
 
 The criteria are in `AGENTS.md` § Custom Integration Flexibility. The choice is expensive to reverse: record it in
-`docs/development/DECISIONS.md` (see [`ha-planning`](../skills/ha-planning/SKILL.md)). Adding the dependency itself —
+`docs/development/DECISIONS.md` (see `haci-planning`). Adding the dependency itself —
 `manifest.json` **and** `requirements.txt`, kept in sync — is covered by
 [`blueprint-tooling`](../skills/blueprint-tooling/SKILL.md).
 
@@ -193,7 +192,7 @@ value happens to flip in time. Polling for something the integration can compute
 `appropriate-polling` look violated.
 
 Entity-level state restoration is a different mechanism for a different problem — see `RestoreSensor` in
-[`platform-members.md`](../skills/ha-entity-platform/references/platform-members.md). Use it for a value the entity
+[`haci-entity-platform/references/sensors.md`](https://github.com/jpawlowski/ha-custom-integration-skills/blob/v1/plugins/haci-build/skills/haci-entity-platform/references/sensors.md). Use it for a value the entity
 accumulates itself; use `Store` for the payload the coordinator hands out.
 
 ## Package Organization

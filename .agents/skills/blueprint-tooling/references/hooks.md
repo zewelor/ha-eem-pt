@@ -4,8 +4,8 @@ Every development script in this repository supports **pre** and **post** hooks.
 _sourced_ into the calling script's environment, so they can read and set its variables, call functions it has already
 defined, and use the same output helpers (`log_header`, `log_success`, `log_error`).
 
-Both hook directories are listed in `.templatesyncignore` and are never touched by template sync — they are the
-supported extension point for project-specific behaviour.
+Use hooks for project-specific behaviour. Preserve both hook directories listed in `.templatesyncignore` when
+applying blueprint updates manually.
 
 ## Naming convention
 

@@ -1,139 +1,17 @@
 # Customization & Extensibility
 
-This document explains how to customize and extend the blueprint without modifying files that are managed by the upstream template.
+Keep project-specific changes separate from shared scripts so you can review upstream changes more easily.
 
-## Template Sync
+## Manual blueprint updates
 
-Repositories created from this blueprint can receive upstream improvements automatically via a weekly pull request created by the [template sync workflow](../../.github/workflows/template-sync.yml).
+This project reviews [blueprint changes](https://github.com/jpawlowski/ha-integration-blueprint) manually.
+There is no weekly sync workflow. Use [`.templatesyncignore`](../../.templatesyncignore) as a guide to project-owned
+files when comparing changes. Preserve local scripts, hooks and approval rules. Check compatibility with the
+minimum Home Assistant version in `hacs.json`.
 
-### How it works
-
-Every Monday at 07:00 UTC, the workflow checks whether the upstream blueprint (`jpawlowski/hacs.integration_blueprint`) has new commits. If it does, it opens a pull request with the diff against your repository.
-
-The workflow is configured to update an existing open template-sync PR when possible (force-push + PR edit) instead of closing it and opening a new one each run.
-
-You review the PR and merge anything you want to adopt. Changes you don't want can simply be dismissed or partially merged.
-
-### Prerequisites (important)
-
-This blueprint includes workflow files, and they are intended to sync like other template-managed files.
-Updating files under `.github/workflows/` requires extra GitHub permissions (`workflows: write`).
-Without that permission, this workflow skips only workflow-file updates for that run and still syncs all other changes.
-
-By default, this blueprint handles that gracefully:
-
-- If `TEMPLATE_SYNC_TARGET_PAT` is **not** configured, the workflow creates a temporary ignore file for that run and skips only `.github/workflows/*` updates. All other file updates are still synced.
-- If `TEMPLATE_SYNC_TARGET_PAT` **is** configured, workflow-file updates are included as well.
-
-Make sure the target repository has:
-
-- **Settings → Actions → General → Workflow permissions** set to **Read and write permissions**
-- **Allow GitHub Actions to create and approve pull requests** enabled
-- A repository secret named `TEMPLATE_SYNC_TARGET_PAT` with a PAT that has at least: `contents: write`, `pull requests: write`, `workflows: write`, `metadata: read`
-
-The template sync workflow in this blueprint is already configured to use that secret when present and to fall back to `github.token` otherwise.
-
-### Troubleshooting: workflows permission error
-
-If a sync run fails with an error like:
-
-```text
-refusing to allow a GitHub App to create or update workflow
-'.github/workflows/<file>.yml' without 'workflows' permission
-```
-
-it means the run tried to update workflow files without a token that has `workflows` permission.
-
-You have two options:
-
-1. Configure `TEMPLATE_SYNC_TARGET_PAT` as described above (recommended).
-2. Keep running without PAT and let this blueprint skip workflow-file updates automatically.
-
-When skipping happens, the workflow writes a short notice to the run summary so it is visible why workflow-file changes are not part of the sync PR.
-
-### How conflicts are handled
-
-The sync workflow uses `-X theirs` when preparing the PR branch — **the template version always wins** when both you and upstream changed the same file. The PR is always clean and mergeable; there are no conflict markers to resolve.
-
-In practice:
-
-- If a synced file changed both locally and upstream, the PR diff shows your changes being replaced by the template version.
-- If you changed a synced file that upstream did not touch, the PR contains nothing for that file — your local changes are unaffected.
-
-Review the PR diff before merging. If it would overwrite something you want to keep, close the PR and manually apply the changes you actually want.
-
-### Modifying synced files locally
-
-You can freely modify any synced file. Template sync only affects a file if it changed upstream since the last sync — a file you changed locally but that upstream did not touch is never overwritten.
-
-When the same file changes on both sides, the sync PR replaces your version with the template version. Two strategies:
-
-**Option A — Exclude the file permanently:** Add it to [`.templatesyncignore`](../../.templatesyncignore). The sync workflow then skips it entirely. Use this when you fully own the file's content and don't want upstream changes (for example `requirements.txt` for your integration's dependencies).
-
-**Option B — Handle conflicts case by case:** Review the PR diff before merging. If the PR would overwrite a local change you want to keep, edit the file on the PR branch first — then merge.
-
-**Via GitHub web UI (no command line needed):** Open the PR → _Files changed_ → click `…` next to the file → _Edit file_. The online editor opens on the PR branch. Blend in the upstream changes you want, keep what you want to preserve, and commit directly to the PR branch. Then merge the PR as normal.
-
-**Via VS Code:** Check out the PR branch with `gh pr checkout <number>`, open the file in VS Code, edit to blend the changes, commit, and merge.
-
-**After an accidental merge (recovery):** If you merged before reviewing and lost a local change, you can restore it from the commit before the merge:
-
-```bash
-git show HEAD~1:path/to/your-file.ext > path/to/your-file.ext
-git commit -m "chore: restore local changes after template sync"
-```
-
-> [!TIP]
-> If you find yourself editing the same file after every sync PR, switch to Option A and add it to `.templatesyncignore`.
-
-### Excluding files from sync
-
-Files listed in [`.templatesyncignore`](../../.templatesyncignore) are never touched by the sync PR, even if they changed upstream.
-
-The syntax follows `.gitignore` glob patterns. To exclude an additional file or directory, add a line:
-
-```text
-# My integration-specific overrides
-config/
-path/to/my-file.json
-```
-
-Files already excluded by default:
-
-| Path                                                                           | Reason                                                                   |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `custom_components/`                                                           | Your integration code                                                    |
-| `tests/`                                                                       | Test files reference your domain (set by `initialize.sh`)                |
-| `pyproject.toml`                                                               | Contains your domain in package metadata                                 |
-| `.yamllint.yml`                                                                | Contains your domain in configuration comment                            |
-| `.pre-commit-config.yaml`                                                      | Contains your domain in file-match patterns                              |
-| `requirements.txt`                                                             | Your integration's PyPI dependencies (managed alongside `manifest.json`) |
-| `.vscode/launch.json`, `.vscode/tasks.json`                                    | Contain your domain in debugger/task arguments                           |
-| `README.md`, `LICENSE`, etc.                                                   | Replaced by `initialize.sh`                                              |
-| `AGENTS.md`, `CLAUDE.md`                                                       | Contain domain-specific references                                       |
-| `AI_POLICY.md`, `.github/pull_request_template.md`                             | Project-specific governance and contribution process                     |
-| `.github/CODEOWNERS`, `.github/FUNDING.yml`, `.github/COPILOT_CODING_AGENT.md` | Per-project GitHub settings                                              |
-| `config/`                                                                      | Local HA instance (credentials, test data)                               |
-| `docs/`                                                                        | Your project documentation                                               |
-| `script/hooks/`, `.devcontainer/hooks/`                                        | Your hook scripts                                                        |
-| `.devcontainer/.env`                                                           | Your HA_VERSION pin and DevContainer settings                            |
-| `release-please-config.json`, `.release-please-manifest.json`                  | Release management                                                       |
-| `.github/workflows/template-sync.yml`                                          | Sync workflow itself                                                     |
-| `uv.lock`                                                                      | Your pinned dependency lockfile                                          |
-
-> [!TIP]
-> If a file keeps causing conflicts in every sync PR, add it to `.templatesyncignore` instead of resolving the conflict every week.
-
-### Opting out of template sync entirely
-
-If you don't want automatic update PRs at all, simply delete the two files:
-
-```bash
-rm .github/workflows/template-sync.yml
-rm .templatesyncignore
-```
-
-That's it. No workflow runs, no PRs, no noise. You can still pull upstream changes manually at any time by comparing your repository against `jpawlowski/hacs.integration_blueprint`.
+For agent skills, follow the [project setup](../../AGENTS.md#home-assistant-agent-skills). Shared skills follow
+the `v1` tag independently of blueprint updates. Review changes to local skills and instructions separately and run
+`script/check` before merging.
 
 ---
 
@@ -163,7 +41,7 @@ script/hooks/          # Hooks for scripts in script/
 └── post-attach.post.sh
 ```
 
-Both directories are listed in `.templatesyncignore` and are never touched by template sync.
+Both directories are listed in `.templatesyncignore`. Preserve their contents when applying blueprint updates.
 
 ### Writing a hook
 
@@ -172,8 +50,8 @@ to sourced scripts are maintained as an agent skill reference so that humans and
 
 📖 [`.agents/skills/blueprint-tooling/references/hooks.md`](../../.agents/skills/blueprint-tooling/references/hooks.md)
 
-Use hooks instead of editing the scripts themselves — the scripts are template-managed and will be overwritten by
-template sync, the hook directories never are.
+Use hooks for project-specific changes. This keeps the shared scripts easy to compare with the blueprint
+and lets you test local overrides after each manual update.
 
 ---
 
@@ -230,8 +108,8 @@ files. Variables that steer them belong in a hook script (see [Hook Scripts](#ho
 export HA_DEV_TOKEN=0
 ```
 
-The token itself lives in `config/.storage/dev_access_token` (mode `0600`), next to the Home Assistant auth store it
-belongs to — gitignored, excluded from template sync, and removed by `script/setup/reset` along with that store.
+The token lives in `config/.storage/dev_access_token` (mode `0600`), next to the Home Assistant auth store.
+Git ignores the file, and `script/setup/reset` removes it along with that store.
 `script/setup/seed-auth --revoke` removes it and its refresh token; `--force` rotates it. Both require Home Assistant
 to be stopped.
 
@@ -243,7 +121,7 @@ Copy the example file and uncomment what you need:
 cp .devcontainer/.env.local.example .devcontainer/.env.local
 ```
 
-`.env.local` is gitignored and listed in `.templatesyncignore` — it is never committed and never touched by template sync.
+Git ignores `.devcontainer/.env.local`. Keep your personal overrides when updating the shared defaults.
 
 ---
 
@@ -260,18 +138,13 @@ cp .vscode/settings.default.jsonc .vscode/settings.json
 
 How this works in practice:
 
-- `settings.default.jsonc` stays template-managed and documents the recommended defaults.
+- `settings.default.jsonc` documents the recommended defaults.
 - `settings.json` is your override layer (for example different formatter behavior, Python path, or terminal profile).
 - This lets you customize editor behavior without having to modify `.devcontainer/devcontainer.json` for most cases.
 
-### Git and template sync behavior
+### Git behavior
 
 `settings.json` is already ignored by Git via `.gitignore` (`.vscode/*` with explicit allowlist for selected files), so it is not committed by default.
-
-You do **not** need to add `.vscode/settings.json` to `.templatesyncignore`:
-
-- Template sync only operates on tracked files in the repository.
-- Your local `settings.json` remains an untracked personal file and will not be deleted by template sync.
 
 If you intentionally want to share a tracked workspace settings file with collaborators, use `settings.default.jsonc` for that purpose.
 
@@ -287,7 +160,7 @@ Both files must be kept in sync by hand. This is by HA design and is unavoidable
 a dependency — including how to decide whether a third-party library is worth taking on — lives in the
 [`blueprint-tooling`](../../.agents/skills/blueprint-tooling/SKILL.md) skill.
 
-`requirements.txt` is **excluded from template sync** because it is integration-specific content.
+Keep the integration's own `requirements.txt` when applying blueprint updates.
 
 ```text
 # requirements.txt
@@ -296,7 +169,8 @@ aiohttp>=3.9.0
 ```
 
 > [!NOTE]
-> `requirements_dev.txt` and `requirements_test.txt` **are** synced from the blueprint — they contain shared tooling dependencies. Add only integration runtime packages to `requirements.txt`.
+> Review upstream changes to `requirements_dev.txt` and `requirements_test.txt` manually.
+> Add only integration runtime packages to `requirements.txt`.
 
 ### Personal extra packages (`requirements.local.txt`)
 
@@ -311,9 +185,9 @@ my-private-package @ git+https://github.com/me/my-package.git
 
 `script/setup/bootstrap` automatically installs it after `requirements.txt` if the file exists.
 
-| File                     | Template sync  | Purpose                                        |
-| ------------------------ | -------------- | ---------------------------------------------- |
-| `requirements.txt`       | ❌ Excluded    | Your integration's runtime dependencies        |
-| `requirements_dev.txt`   | ✅ Synced      | Development tool dependencies (shared)         |
-| `requirements_test.txt`  | ✅ Synced      | Test dependencies (shared)                     |
-| `requirements.local.txt` | — (gitignored) | Your personal extra packages (never committed) |
+| File                     | Purpose                                        |
+| ------------------------ | ---------------------------------------------- |
+| `requirements.txt`       | Your integration's runtime dependencies        |
+| `requirements_dev.txt`   | Development tool dependencies (shared)         |
+| `requirements_test.txt`  | Test dependencies (shared)                     |
+| `requirements.local.txt` | Your personal extra packages (never committed) |
