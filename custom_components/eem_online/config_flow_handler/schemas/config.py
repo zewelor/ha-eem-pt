@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from custom_components.eem_online.const import CONF_CONTRACT
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
@@ -18,24 +18,24 @@ _PASSWORD = selector.TextSelector(
 _CONTRACT = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT))
 
 
-def get_user_schema(defaults: Mapping[str, Any] | None = None) -> vol.Schema:
+def get_user_schema(defaults: Mapping[str, Any] | None = None) -> probatio.Schema:
     """Build the initial setup form."""
     defaults = defaults or {}
-    return vol.Schema(
+    return probatio.Schema(
         {
-            vol.Required(CONF_USERNAME, default=defaults.get(CONF_USERNAME, vol.UNDEFINED)): _USERNAME,
-            vol.Required(CONF_PASSWORD): _PASSWORD,
-            vol.Required(CONF_CONTRACT, default=defaults.get(CONF_CONTRACT, vol.UNDEFINED)): _CONTRACT,
+            probatio.Required(CONF_USERNAME, default=defaults.get(CONF_USERNAME, probatio.UNDEFINED)): _USERNAME,
+            probatio.Required(CONF_PASSWORD): _PASSWORD,
+            probatio.Required(CONF_CONTRACT, default=defaults.get(CONF_CONTRACT, probatio.UNDEFINED)): _CONTRACT,
         },
     )
 
 
-def get_credentials_schema(username: str) -> vol.Schema:
+def get_credentials_schema(username: str) -> probatio.Schema:
     """Build a form that updates credentials without changing the contract."""
-    return vol.Schema(
+    return probatio.Schema(
         {
-            vol.Required(CONF_USERNAME, default=username): _USERNAME,
-            vol.Required(CONF_PASSWORD): _PASSWORD,
+            probatio.Required(CONF_USERNAME, default=username): _USERNAME,
+            probatio.Required(CONF_PASSWORD): _PASSWORD,
         },
     )
 

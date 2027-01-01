@@ -13,6 +13,12 @@ requires-python = ">=3.14.2"
 [tool.setuptools]
 packages = ["custom_components.eem_online"]
 
+[tool.mypy]
+files = ["custom_components/eem_online"]
+strict = true
+explicit_package_bases = true
+mypy_path = "$MYPY_CONFIG_FILE_DIR/typings"
+
 [tool.pyright]
 include = ["custom_components/eem_online"]
 exclude = [
